@@ -9,6 +9,6 @@ gem 'irb'
 gem 'rake', '~> 13.0'
 
 gem 'rspec', '~> 3.0'
-gem 'webmock', '~> 3.0'
+gem 'webmock', '~> 3.36'
 
 gem 'rubocop', '~> 1.21'
