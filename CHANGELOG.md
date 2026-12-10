@@ -1,5 +1,16 @@
 ## [Ruby Hyperliquid SDK Changelog]
 
+## [2.0.2] - 2026-12-10
+
+### Security
+
+- `hyperliquid` now requires `httpx` `~> 1.9, >= 1.9.1`. httpx releases before 1.9.1 are affected by CVE-2026-129784 (GHSA-jgqw-w3x2-9h6q, possible remote code execution). The SDK never calls httpx itself, but `eth` 0.5.16 and later depend on it and load it with `require "eth"`. Applications installing this gem now resolve a fixed httpx; run `bundle update hyperliquid httpx` to pick it up.
+- The development and CI lockfile now uses httpx 1.9.1 and addressable 2.10.0 (CVE-2026-141524 through CVE-2026-141539). addressable is a test-only dependency and is not installed with the gem.
+
+### Changed
+
+- `Info#user_star_state` now documents that the API returns `nil` for a user restricted to non-HIP-3\* assets, such as a user never approved on any HIP-3\* venue. The API used to answer `{"dexToState" => []}` for these users.
+
 ## [2.0.1] - 2026-10-30
 
 ### Security
