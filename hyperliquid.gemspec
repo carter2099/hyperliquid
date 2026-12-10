@@ -32,6 +32,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'eth', '~> 0.5'
   spec.add_dependency 'faraday', '~> 2.0'
   spec.add_dependency 'faraday-retry', '~> 2.0'
+  # Security floor, not a direct API dependency (eth >= 0.5.16 requires httpx ~> 1.6 and loads it
+  # on `require 'eth'`): httpx < 1.9.1 has CVE-2026-129784 (GHSA-jgqw-w3x2-9h6q, possible RCE).
+  spec.add_dependency 'httpx', '~> 1.9', '>= 1.9.1'
   spec.add_dependency 'msgpack', '~> 1.7'
   # Security floor, not a direct API dependency (eth >= 0.5.11 requires rbsecp256k1 ~> 6.0):
   # 6.0.1+ requires rubyzip ~> 3.4 (GHSA-47m2-wp7j-p9vc); 6.0.0 pinned rubyzip ~> 2.3.

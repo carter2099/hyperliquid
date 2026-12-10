@@ -6,6 +6,7 @@ PATH
       eth (~> 0.5)
       faraday (~> 2.0)
       faraday-retry (~> 2.0)
+      httpx (~> 1.9, >= 1.9.1)
       msgpack (~> 1.7)
       rbsecp256k1 (~> 6.0, >= 6.0.1)
       ws_lite (~> 1.0.1)
