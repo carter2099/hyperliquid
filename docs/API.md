@@ -120,7 +120,7 @@ Sent to the explorer RPC (`rpc.hyperliquid.xyz/explorer`, or the testnet host) i
 
 ### HIP-3* Star (testnet-only)
 
-- `user_star_state(user)` - Retrieve a user's HIP-3* (testnet-only) approval state per venue (`dexToState` as [dex, state] pairs)
+- `user_star_state(user)` - Retrieve a user's HIP-3* (testnet-only) approval state per venue (`dexToState` as [dex, state] pairs; `nil` for a user restricted to non-HIP-3* assets)
 
 ## Exchange
 

@@ -486,10 +486,11 @@ module Hyperliquid
     # Retrieve a user's approval state on every HIP-3* (testnet-only) venue where the user
     # has been approved
     # @param user [String] Wallet address
-    # @return [Hash] { "dexToState" => [[dex, state_or_nil], ...] } — an Array of
+    # @return [Hash, nil] { "dexToState" => [[dex, state_or_nil], ...] } — an Array of
     #   [dex name, { "isReduceOnly", "isBackstopLiquidatorDepositAllowed" }] pairs; state is nil
     #   on venues that later removed the user. (GitBook shows dexToState as an object; the
-    #   server actually returns pairs.)
+    #   server actually returns pairs.) The whole response is nil for a user restricted to
+    #   non-HIP-3* assets, e.g. one never approved on any HIP-3* venue.
     def user_star_state(user)
       @client.post(Constants::INFO_ENDPOINT, { type: 'userStarState', user: user })
     end

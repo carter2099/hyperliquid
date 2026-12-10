@@ -34,10 +34,14 @@ TRADE_REJECTION = 'User cannot trade the specified asset'
 sdk = build_sdk
 separator('TEST 25: HIP-3* star (testnet-only)')
 
-# Live read: dexToState is an Array of [dex, state] pairs (the wallet is never approved)
+# Live read: dexToState is an Array of [dex, state] pairs. The whole response is null for a user
+# restricted to non-HIP-3* assets (documented and observed on testnet and mainnet since
+# 2026-12-03); the wallet is never approved, so either answer is accepted.
 puts 'user_star_state...'
 state = sdk.info.user_star_state(sdk.exchange.address)
-if state.is_a?(Hash) && state['dexToState'].is_a?(Array)
+if state.nil?
+  puts green('  null (user restricted to non-HIP-3* assets)')
+elsif state.is_a?(Hash) && state['dexToState'].is_a?(Array)
   puts green("  dexToState: #{state['dexToState'].inspect}")
 else
   fail!("  FAILED: unexpected userStarState shape: #{state.inspect}")
