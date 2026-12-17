@@ -12,8 +12,11 @@
 # signature-class rejection that differs from the wallet's: that proves on every run the
 # ACCEPTED text depended on the recovered signer.
 #
-# No state changes and no gas: the target dex does not exist, and register_asset* is never
-# sent (it touches the deploy auction).
+# No state changes and no gas: the target dex does not exist, and the wallet never sends
+# register_asset* (it touches the deploy auction). The throwaway key sends one HIP-3*
+# register_asset2 (`starSchema`): an unfunded key cannot bid, and its "User or API Wallet
+# <address> does not exist" rejection must name its own address, which proves the server
+# hashed the same schema the SDK signed (an ignored or null key recovers another address).
 #
 # Usage:
 #   HYPERLIQUID_PRIVATE_KEY=0x... ruby scripts/test_24_perp_deploy_wire.rb
@@ -134,6 +137,23 @@ end
 
 check_wire('perp_deploy_set_perp_annotation', wallet, control) do |exchange|
   exchange.perp_deploy_set_perp_annotation(coin: coin, category: 'test', description: 'wire check', keywords: [])
+end
+
+puts 'perp_deploy_register_asset2 star_schema (throwaway key only)...'
+begin
+  result = control.perp_deploy_register_asset2(
+    dex: dex, coin: coin, sz_decimals: 2, oracle_px: '1', margin_table_id: 10, margin_mode: 'normal',
+    schema: { full_name: 'wire check', collateral_token: 0, star_schema: { block_portfolio_margin: true } }
+  )
+  message = response_message(result)
+  expected = "User or API Wallet #{control.address.downcase} does not exist"
+  if message.include?(expected)
+    puts green("  signer recovered to the throwaway key: #{message}")
+  else
+    fail!("  FAILED: expected #{expected.inspect} (starSchema hash mismatch?): #{result.inspect}")
+  end
+rescue Hyperliquid::Error => e
+  fail!("  FAILED: #{e.class}: #{e.message}")
 end
 
 test_passed(NAME)

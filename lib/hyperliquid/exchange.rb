@@ -1677,7 +1677,11 @@ module Hyperliquid
     # @param only_isolated [Boolean] Whether the asset is isolated-margin only
     # @param max_gas [Integer, nil] Max gas in native-token wei; nil = current auction price
     # @param schema [Hash, nil] New-dex schema:
-    #   { full_name:, collateral_token:, oracle_updater: nil, is_star: (optional) }
+    #   { full_name:, collateral_token:, oracle_updater: nil, star_schema: nil }.
+    #   `star_schema: { block_portfolio_margin: Boolean }` creates a HIP-3* venue; nil (default)
+    #   creates a regular HIP-3 venue.
+    # @raise [ArgumentError] if the schema has the removed `is_star:` key (the server ignores
+    #   `isStar`, so the signature recovered to another address)
     # @return [Hash] Exchange response
     def perp_deploy_register_asset(dex:, coin:, sz_decimals:, oracle_px:, margin_table_id:, only_isolated:,
                                    max_gas: nil, schema: nil)
@@ -2419,14 +2423,23 @@ module Hyperliquid
 
     def perp_dex_schema_wire(schema)
       return nil if schema.nil?
+      if schema.key?(:is_star)
+        raise ArgumentError, 'schema is_star: is no longer accepted by the API; ' \
+                             'use star_schema: { block_portfolio_margin: } instead'
+      end
 
       wire = {
         fullName: schema.fetch(:full_name),
         collateralToken: Integer(schema.fetch(:collateral_token)),
         oracleUpdater: schema[:oracle_updater]&.downcase
       }
-      wire[:isStar] = schema[:is_star] if schema.key?(:is_star)
+      wire[:starSchema] = star_schema_wire(schema[:star_schema]) unless schema[:star_schema].nil?
       wire
+    end
+
+    # The server drops a null `starSchema` before hashing, so nil is omitted, never sent as null.
+    def star_schema_wire(star_schema)
+      { blockPortfolioMargin: star_schema.fetch(:block_portfolio_margin) }
     end
 
     # Hash (or [coin, value] pairs) -> [[coin, converted], ...] sorted by coin.

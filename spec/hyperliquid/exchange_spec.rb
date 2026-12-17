@@ -3276,7 +3276,7 @@ RSpec.describe Hyperliquid::Exchange do
                        '0x4011bfa29eb8c1fe86f77477470e75e1dbfeffb7efac48ffb288a1ddb0e3cf3b', 27)
     end
 
-    it 'D2: registerAsset2 with schema sends null oracleUpdater and no isStar' do
+    it 'D2: registerAsset2 with schema sends null oracleUpdater and no starSchema' do
       json, body = capture_perp_deploy do
         fixture_exchange.perp_deploy_register_asset2(
           dex: 'test', max_gas: 500_000_000, coin: 'test:TEST1', sz_decimals: 3, oracle_px: '2.5',
@@ -3288,22 +3288,45 @@ RSpec.describe Hyperliquid::Exchange do
         '{"coin":"test:TEST1","szDecimals":3,"oraclePx":"2.5","marginTableId":20,"marginMode":"noCross"},' \
         '"dex":"test","schema":{"fullName":"test dex","collateralToken":0,"oracleUpdater":null}}}'
       )
-      expect(json).not_to include('isStar')
+      expect(json).not_to include('starSchema')
       expect_signature(body,
                        '0x2f780e22da1a7e0ac38031e760729d669f078fd1dd9d12d262ec22c0cb5cd8a0',
                        '0x1800cbaf5709af341ee255b9f6ee0b1869ca30d5c0f63341c4ed8193f36f0660', 27)
     end
 
-    it 'appends isStar after oracleUpdater when the schema has :is_star' do
+    it 'appends starSchema after oracleUpdater when the schema has :star_schema' do
       json, = capture_perp_deploy do
+        exchange.perp_deploy_register_asset2(
+          dex: 'test', coin: 'test:TEST1', sz_decimals: 3, oracle_px: '2.5', margin_table_id: 20,
+          margin_mode: 'noCross',
+          schema: { full_name: 'x', collateral_token: 0, star_schema: { block_portfolio_margin: false } }
+        )
+      end
+      expect(json).to include(
+        '"schema":{"fullName":"x","collateralToken":0,"oracleUpdater":null,' \
+        '"starSchema":{"blockPortfolioMargin":false}}'
+      )
+    end
+
+    it 'omits starSchema (never sends null) when :star_schema is nil' do
+      json, = capture_perp_deploy do
+        exchange.perp_deploy_register_asset(
+          dex: 'test', coin: 'test:TEST0', sz_decimals: 2, oracle_px: '1', margin_table_id: 10,
+          only_isolated: false, schema: { full_name: 'x', collateral_token: 0, star_schema: nil }
+        )
+      end
+      expect(json).to include('"schema":{"fullName":"x","collateralToken":0,"oracleUpdater":null}}')
+      expect(json).not_to include('starSchema')
+    end
+
+    it 'raises ArgumentError for the removed :is_star schema key without posting' do
+      expect do
         exchange.perp_deploy_register_asset2(
           dex: 'test', coin: 'test:TEST1', sz_decimals: 3, oracle_px: '2.5', margin_table_id: 20,
           margin_mode: 'noCross', schema: { full_name: 'x', collateral_token: 0, is_star: true }
         )
-      end
-      expect(json).to include(
-        '"schema":{"fullName":"x","collateralToken":0,"oracleUpdater":null,"isStar":true}'
-      )
+      end.to raise_error(ArgumentError, /is_star.*star_schema/)
+      expect(a_request(:post, exchange_endpoint)).not_to have_been_made
     end
 
     it 'raises ArgumentError for a non-String, non-Numeric decimal without posting' do
