@@ -3594,6 +3594,56 @@ RSpec.describe Hyperliquid::Exchange do
     end
   end
 
+  describe '#c_deposit2' do
+    let(:ok_response) { { 'status' => 'ok', 'response' => { 'type' => 'default' } } }
+
+    it 'sends the L1 cDeposit2 action with wei as Integer and no user-signed envelope fields' do
+      stub_request(:post, exchange_endpoint)
+        .with do |req|
+          body = JSON.parse(req.body)
+          body['action'].to_json == '{"type":"cDeposit2","wei":100000000}' &&
+            body['nonce'].is_a?(Integer) &&
+            body['signature'].keys.sort == %w[r s v] &&
+            !body.key?('vaultAddress') && !body.key?('expiresAfter')
+        end
+        .to_return(status: 200, body: ok_response.to_json)
+
+      result = exchange.c_deposit2(wei: 100_000_000)
+      expect(result['status']).to eq('ok')
+    end
+
+    it 'coerces wei to Integer defensively' do
+      stub_request(:post, exchange_endpoint)
+        .with { |req| JSON.parse(req.body).dig('action', 'wei') == 500_000_000 }
+        .to_return(status: 200, body: ok_response.to_json)
+
+      result = exchange.c_deposit2(wei: 500_000_000.0)
+      expect(result['status']).to eq('ok')
+    end
+
+    it 'signs the action with the L1 phantom-agent scheme' do
+      allow(exchange).to receive(:timestamp_ms).and_return(1_700_000_000_000)
+      expected = signer.sign_l1_action({ type: 'cDeposit2', wei: 1 }, 1_700_000_000_000, expires_after: nil)
+      stub_request(:post, exchange_endpoint)
+        .with { |req| JSON.parse(req.body)['signature'] == JSON.parse(expected.to_json) }
+        .to_return(status: 200, body: ok_response.to_json)
+
+      expect(exchange.c_deposit2(wei: 1)['status']).to eq('ok')
+    end
+
+    it 'propagates expires_after when set on the exchange' do
+      exchange.expires_after = 9_999_999_999_999
+      stub_request(:post, exchange_endpoint)
+        .with do |req|
+          body = JSON.parse(req.body)
+          body['expiresAfter'] == 9_999_999_999_999 && body.dig('action', 'type') == 'cDeposit2'
+        end
+        .to_return(status: 200, body: ok_response.to_json)
+
+      expect(exchange.c_deposit2(wei: 1)['status']).to eq('ok')
+    end
+  end
+
   describe '#c_withdraw' do
     let(:c_withdraw_response) { { 'status' => 'ok', 'response' => { 'type' => 'default' } } }
 
@@ -5444,6 +5494,27 @@ RSpec.describe Hyperliquid::Exchange do
         result = star_exchange.star_set_oracle(dex: 'test',
                                                oracle_pxs: { 'test:ETH' => '4000.0', 'test:BTC' => 100_000 })
         expect(result['status']).to eq('ok')
+      end
+    end
+
+    describe '#star_block_portfolio_margin' do
+      it 'F11: matches the Python SDK action and L1 signature' do
+        json = '{"type":"perpDeploy","star":{"dex":"test","operation":{"blockPortfolioMargin":true}}}'
+        sig = { 'r' => '0x71085cb76a562f268ca8a38a16b4cd51eb921608fd327ca47a2baa6b22f680f2',
+                's' => '0x3453c0c76ec9819fc89aed8a552123302d1b288d783e1f03f4fce55670989693', 'v' => 27 }
+        stub_star_exchange(json, sig)
+        result = star_exchange.star_block_portfolio_margin(dex: 'test', block: true)
+        expect(result['status']).to eq('ok')
+      end
+
+      it 'sends false verbatim to lift the restriction' do
+        stub_request(:post, exchange_endpoint)
+          .with do |req|
+            JSON.parse(req.body).dig('action', 'star', 'operation') == { 'blockPortfolioMargin' => false }
+          end
+          .to_return(status: 200, body: star_response.to_json)
+
+        expect(star_exchange.star_block_portfolio_margin(dex: 'test', block: false)['status']).to eq('ok')
       end
     end
   end

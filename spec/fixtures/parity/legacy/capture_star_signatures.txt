@@ -79,3 +79,11 @@ Signer address (sanity check, must match Ruby): 0x19E7E376E7C213B7E7e7e46cc70A5d
   r: 0x411d856436717dfe36cad765448c055b81ecc700753568bf92ee95692ec5a103
   s: 0x26b96a11ca09ca8d8371c9170acd90aaa94314b4f663fd730c9e6116b7ce51e7
   v: 28
+
+=== F11 blockPortfolioMargin true ===
+  action: {'type': 'perpDeploy', 'star': {'dex': 'test', 'operation': {'blockPortfolioMargin': True}}}
+  expires_after: None
+  action_hash: 0x4284a7d422e5dbf7690f2104a167a87aa1619cfe0d1d2f63bf897bb2cc92c447
+  r: 0x71085cb76a562f268ca8a38a16b4cd51eb921608fd327ca47a2baa6b22f680f2
+  s: 0x3453c0c76ec9819fc89aed8a552123302d1b288d783e1f03f4fce55670989693
+  v: 27

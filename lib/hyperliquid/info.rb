@@ -89,9 +89,16 @@ module Hyperliquid
 
     # Get L2 order book for a coin
     # @param coin [String] Coin symbol (e.g., "BTC", "ETH")
+    # @param n_sig_figs [Integer, nil] Aggregate levels to 2, 3, 4 or 5 significant figures; nil omits
+    #   the field (full precision)
+    # @param mantissa [Integer, nil] Further aggregation (1, 2 or 5); only allowed with n_sig_figs: 5;
+    #   nil omits the field
     # @return [Hash] L2 order book data with bids and asks
-    def l2_book(coin)
-      @client.post(Constants::INFO_ENDPOINT, { type: 'l2Book', coin: coin })
+    def l2_book(coin, n_sig_figs: nil, mantissa: nil)
+      body = { type: 'l2Book', coin: coin }
+      body[:nSigFigs] = n_sig_figs unless n_sig_figs.nil?
+      body[:mantissa] = mantissa unless mantissa.nil?
+      @client.post(Constants::INFO_ENDPOINT, body)
     end
 
     # Get recent trades for a coin

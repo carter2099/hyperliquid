@@ -1205,6 +1205,20 @@ module Hyperliquid
       post_action(action, signature, nonce, nil)
     end
 
+    # Deposit native HYPE from the user's spot account into staking (`cDeposit2` L1 action). Same
+    # effect as `c_deposit`, but L1-signed, so an agent (API) wallet can sign it. Supports expires_after.
+    # @param wei [Integer] Amount of wei to deposit into staking (float * 1e8)
+    # @return [Hash] Exchange response
+    def c_deposit2(wei:)
+      nonce = timestamp_ms
+      action = { type: 'cDeposit2', wei: wei.to_i }
+      signature = @signer.sign_l1_action(
+        action, nonce,
+        expires_after: @expires_after
+      )
+      post_action(action, signature, nonce, nil)
+    end
+
     # Withdraw native HYPE from staking back into the user's spot account (`cWithdraw` user-signed action).
     # @param wei [Integer] Amount of wei to withdraw from staking (float * 1e8)
     # @return [Hash] Exchange response
@@ -2089,6 +2103,17 @@ module Hyperliquid
     # @return [Hash] Exchange response
     def star_set_oracle(dex:, oracle_pxs:)
       star_action(dex, { setOracle: { oraclePxs: sorted_coin_pairs(oracle_pxs) { |px| perp_deploy_decimal(px) } } })
+    end
+
+    # Change a HIP-3* venue's blockPortfolioMargin schema setting (`perpDeploy` L1 action, star
+    # blockPortfolioMargin). Applies immediately to all users, including portfolio-margin users with
+    # positions or resting orders on the venue. Testnet-only.
+    # @param dex [String] HIP-3* perp dex name
+    # @param block [Boolean] true restricts portfolio-margin users on the venue to reduce-only
+    #   (as setReduceOnly does); false lifts the restriction
+    # @return [Hash] Exchange response
+    def star_block_portfolio_margin(dex:, block:)
+      star_action(dex, { blockPortfolioMargin: block })
     end
 
     # Clear the asset metadata cache

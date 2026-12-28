@@ -74,6 +74,8 @@ FIXTURES = [
         None,
     ),
     ("F10 modifyApproval false + expires_after", proxy({"modifyApproval": False}), EXPIRES_AFTER),
+    # Added 2026-12-28: star operation { blockPortfolioMargin: bool } (GitBook hip-3-deployer-actions).
+    ("F11 blockPortfolioMargin true", star({"blockPortfolioMargin": True}), None),
 ]
 
 print("Signer address (sanity check, must match Ruby):", SIGNER)

@@ -230,6 +230,24 @@ RSpec.describe Hyperliquid::Info do
       result = info.l2_book(coin)
       expect(result).to eq(expected_response)
     end
+
+    it 'sends nSigFigs and mantissa when provided' do
+      stub_request(:post, info_endpoint)
+        .with(body: { type: 'l2Book', coin: coin, nSigFigs: 5, mantissa: 2 }.to_json)
+        .to_return(status: 200, body: { 'coin' => 'BTC', 'levels' => [[], []] }.to_json)
+
+      result = info.l2_book(coin, n_sig_figs: 5, mantissa: 2)
+      expect(result['coin']).to eq('BTC')
+    end
+
+    it 'sends nSigFigs alone and omits a nil mantissa' do
+      stub_request(:post, info_endpoint)
+        .with(body: { type: 'l2Book', coin: coin, nSigFigs: 3 }.to_json)
+        .to_return(status: 200, body: { 'coin' => 'BTC', 'levels' => [[], []] }.to_json)
+
+      result = info.l2_book(coin, n_sig_figs: 3)
+      expect(result['coin']).to eq('BTC')
+    end
   end
 
   describe '#recent_trades' do

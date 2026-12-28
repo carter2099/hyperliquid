@@ -29,7 +29,7 @@ Read-only queries (`POST /info`, or the explorer RPC for the Explorer RPC sectio
 - `user_rate_limit(user)` - A user's request rate limit and usage
 - `order_status(user, oid)` - Order status by order id
 - `order_status_by_cloid(user, cloid)` - Order status by client order id (`Cloid` or hex String)
-- `l2_book(coin)` - L2 order book snapshot (perp or spot)
+- `l2_book(coin, n_sig_figs: nil, mantissa: nil)` - L2 order book snapshot (perp or spot). `n_sig_figs:` (2-5) aggregates levels to that many significant figures; `mantissa:` (1, 2 or 5) is allowed only with `n_sig_figs: 5`; `nil` omits either field (full precision)
 - `recent_trades(coin)` - Recent trades for a coin
 - `block_details(height)` - Block details by block height
 - `candles_snapshot(coin, interval, start_time, end_time)` - Candles for a coin (intervals listed under WebSocket below)
@@ -195,6 +195,7 @@ Signed actions (`POST /exchange`). Requires `Hyperliquid.new(private_key: ...)`.
 
 - `token_delegate(validator:, wei:, is_undelegate:)` - Delegate or undelegate HYPE; `wei` is HYPE x 1e8 (user-signed)
 - `c_deposit(wei:)` - Move HYPE from spot into staking; `wei` is HYPE x 1e8 (user-signed)
+- `c_deposit2(wei:)` - Move HYPE from spot into staking like `c_deposit`, but L1-signed so an agent wallet can sign it; `wei` is HYPE x 1e8 (`cDeposit2`)
 - `c_withdraw(wei:)` - Move HYPE from staking to spot; `wei` is HYPE x 1e8 (user-signed)
 - `link_staking_user(user:, is_finalize:)` - Link staking and trading accounts: the trading user calls with `is_finalize: false`, the staking user finalizes with `true`; `user` is the other account (user-signed)
 - `staking_link_disable_trading_user(trading_user:)` - Permanently disable a linked trading user. Irreversible (user-signed)
@@ -317,6 +318,7 @@ Deployer/sub-deployer actions on HIP-3* venues (`perpDeploy` L1 action, `star` v
 - `star_order(dex:, user:, orders:, grouping: 'na')` - Place orders for the user; `orders` take the `bulk_orders` hash shape (`:coin, :is_buy, :size, :limit_px, :order_type, :reduce_only, :cloid`) with `:reduce_only` defaulting to `true`
 - `star_send_asset(dex:, user:, destination:, amount:)` - Send `amount` of collateral from `user` to `destination` on the same venue
 - `star_set_oracle(dex:, oracle_pxs:)` - Set the venue's spot oracle prices from `{ coin => price }`
+- `star_block_portfolio_margin(dex:, block:)` - Change the venue's `blockPortfolioMargin` schema setting: `true` restricts portfolio-margin users to reduce-only (like `star_set_reduce_only`), `false` lifts it; applies immediately to all users
 
 ### Client Utilities
 

@@ -109,6 +109,13 @@ guards << check_star("star_cancel_all (#{cancel_coin})", [DEPLOYER_REJECTION, AP
   exchange.star_cancel_all(dex: dex, user: address, coins: [cancel_coin])
 end
 
+# Non-proxy star operation. Sends false (the lifted state), so even an unexpected authorization
+# could not newly restrict anyone on the venue.
+guards << check_star('star_block_portfolio_margin', [DEPLOYER_REJECTION, TRADE_REJECTION], wallet,
+                     control) do |exchange|
+  exchange.star_block_portfolio_margin(dex: dex, block: false)
+end
+
 guards.compact!
 finish_guarded(NAME, guards.join('; ')) unless guards.empty?
 
